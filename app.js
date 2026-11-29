@@ -317,7 +317,8 @@
       var base = apiUrl.value.trim().replace(/\/+$/, '');
       if (!/^https?:\/\//.test(base)) { setStatus('Укажите адрес API, начиная с http:// или https://', true); return; }
       try { localStorage.setItem('ino2ubiApiUrl', base); } catch (e) {}
-      var text = 'Прочитай инструкцию по адресу ' + base + '/api и сделай по ней готовый блок FLProg (.ubi). Задача: ';
+      var pagesBase = location.href.replace(/[#?].*$/, '').replace(/[^\/]*$/, '');
+      var text = 'Прочитай инструкцию по адресу ' + pagesBase + 'ai.txt и сразу выполни её: сделай готовый блок FLProg (.ubi). Адрес API: ' + base + ' (при первом обращении он может просыпаться до 90 секунд, это описано в инструкции). Задача: ';
       var done = function () { linkCopy.textContent = 'Скопировано'; setTimeout(function () { linkCopy.textContent = 'Копировать запрос со ссылкой'; }, 1500); };
       if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(text).then(done, function () { setStatus(text); });
       else setStatus(text);

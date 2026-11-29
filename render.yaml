@@ -5,7 +5,7 @@ services:
     plan: free
     buildCommand: npm install
     startCommand: npm start
-    healthCheckPath: /api/rules
+    healthCheckPath: /api/health
     envVars:
       # Укажите адрес сервиса после создания, например https://ino2ubi-api.onrender.com
       - key: PUBLIC_URL

@@ -15,7 +15,7 @@ const TTL_MS = 10 * 60 * 1000;
 const MAX_FILES = 200;
 
 const rules = fs.readFileSync(path.join(__dirname, '..', 'AI_INSTRUCTIONS.md'), 'utf8');
-const instructionsTpl = fs.readFileSync(path.join(__dirname, 'api-instructions.md'), 'utf8');
+const instructionsTpl = fs.readFileSync(path.join(__dirname, '..', 'ai.txt'), 'utf8');
 
 const files = new Map();
 function putFile(buf, filename) {
@@ -134,6 +134,7 @@ function openapi(base) {
     info: { title: 'ino2ubi API', version: '1.9.0', description: 'Скетч Arduino -> готовый блок FLProg (.ubi)' },
     servers: [{ url: base }],
     paths: {
+      '/api/health': { get: { operationId: 'health', summary: 'Проверка готовности сервиса (будит спящий хостинг)', responses: { 200: { description: 'ok: true', content: { 'application/json': { schema: { type: 'object', properties: { ok: { type: 'boolean' }, status: { type: 'string' } } } } } } } } },
       '/api/rules': { get: { operationId: 'getRules', summary: 'Правила написания скетча для конвертера (markdown)', responses: { 200: { description: 'Текст правил', content: { 'text/markdown': { schema: { type: 'string' } } } } } } },
       '/api/convert': {
         post: {
@@ -172,8 +173,9 @@ app.use(cors());
 app.use(express.json({ limit: '300kb' }));
 
 app.get('/api', (req, res) => {
-  res.type('text/markdown; charset=utf-8').send(instructionsTpl.replace(/\{\{BASE\}\}/g, baseUrl(req)));
+  res.type('text/markdown; charset=utf-8').send(instructionsTpl.replace(/\{API\}/g, baseUrl(req)));
 });
+app.get('/api/health', (req, res) => res.json({ ok: true, status: 'ready', version: '1.9.0' }));
 app.get('/api/rules', (req, res) => res.type('text/markdown; charset=utf-8').send(rules));
 app.get('/api/openapi.json', (req, res) => res.json(openapi(baseUrl(req))));
 app.post('/api/convert', rateLimit, (req, res) => sendConvert(req, res, req.body || {}));
