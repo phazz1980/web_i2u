@@ -13,7 +13,6 @@ const { convert, toUtf16Le } = require('../cli/ino2ubi.js');
 const MAX_SKETCH = 100 * 1024;
 const TTL_MS = 10 * 60 * 1000;
 const MAX_FILES = 200;
-const RATE_LIMIT = 30; // запросов в минуту с одного IP
 
 const rules = fs.readFileSync(path.join(__dirname, '..', 'AI_INSTRUCTIONS.md'), 'utf8');
 const instructionsTpl = fs.readFileSync(path.join(__dirname, 'api-instructions.md'), 'utf8');
@@ -28,15 +27,34 @@ function putFile(buf, filename) {
   return id;
 }
 
-const hits = new Map();
+// Ограничения на обращения (настраиваются переменными окружения)
+const LIMITS = {
+  perMinute: Number(process.env.RATE_PER_MINUTE) || 20,   // с одного IP
+  perDay: Number(process.env.RATE_PER_DAY) || 200,        // с одного IP
+  globalPerHour: Number(process.env.RATE_GLOBAL_PER_HOUR) || 2000 // всего
+};
+const MIN = 60 * 1000, HOUR = 60 * MIN, DAY = 24 * HOUR;
+const hits = new Map(); // ip -> массив меток времени за сутки
+let globalHits = [];
+
 function rateLimit(req, res, next) {
   const now = Date.now();
   const ip = req.ip || 'x';
-  const arr = (hits.get(ip) || []).filter(t => now - t < 60000);
-  if (arr.length >= RATE_LIMIT) return res.status(429).json({ ok: false, error: 'Слишком много запросов, подождите минуту' });
+  const arr = (hits.get(ip) || []).filter(t => now - t < DAY);
+  globalHits = globalHits.filter(t => now - t < HOUR);
+  const lastMin = arr.filter(t => now - t < MIN);
+  let retry = 0, msg = '';
+  if (lastMin.length >= LIMITS.perMinute) { retry = Math.ceil((MIN - (now - lastMin[0])) / 1000); msg = 'Слишком много запросов: не более ' + LIMITS.perMinute + ' в минуту'; }
+  else if (arr.length >= LIMITS.perDay) { retry = Math.ceil((DAY - (now - arr[0])) / 1000); msg = 'Дневной лимит исчерпан: не более ' + LIMITS.perDay + ' запросов в сутки'; }
+  else if (globalHits.length >= LIMITS.globalPerHour) { retry = Math.ceil((HOUR - (now - globalHits[0])) / 1000); msg = 'Сервис перегружен, попробуйте позже'; }
+  if (retry) {
+    res.set('Retry-After', String(retry));
+    return res.status(429).json({ ok: false, error: msg, retry_after_seconds: retry });
+  }
   arr.push(now);
+  globalHits.push(now);
   hits.set(ip, arr);
-  if (hits.size > 5000) for (const [k, v] of hits) if (!v.some(t => now - t < 60000)) hits.delete(k);
+  if (hits.size > 5000) for (const [k, v] of hits) if (!v.some(t => now - t < DAY)) hits.delete(k);
   next();
 }
 
@@ -160,7 +178,7 @@ app.get('/api/rules', (req, res) => res.type('text/markdown; charset=utf-8').sen
 app.get('/api/openapi.json', (req, res) => res.json(openapi(baseUrl(req))));
 app.post('/api/convert', rateLimit, (req, res) => sendConvert(req, res, req.body || {}));
 app.get('/api/convert', rateLimit, (req, res) => sendConvert(req, res, req.query));
-app.get('/api/download/:id', (req, res) => {
+app.get('/api/download/:id', rateLimit, (req, res) => {
   const f = files.get(req.params.id);
   if (!f || f.exp < Date.now()) return res.status(404).json({ ok: false, error: 'Файл не найден или срок хранения истёк' });
   res.set('Content-Type', 'application/octet-stream');
