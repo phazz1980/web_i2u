@@ -1,7 +1,7 @@
 /**
  * Service Worker для PWA ino2ubi — кэширование для офлайн-работы
  */
-const CACHE_NAME = 'ino2ubi-v2';
+const CACHE_NAME = 'ino2ubi-v3';
 const ASSETS = [
   './',
   './index.html',

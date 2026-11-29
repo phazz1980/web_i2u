@@ -310,6 +310,18 @@
       if (aiText && typeof AI_PROMPT !== 'undefined') aiText.value = AI_PROMPT;
       modalAi.hidden = false;
     });
+    var apiUrl = document.getElementById('aiApiUrl');
+    var linkCopy = document.getElementById('aiLinkCopy');
+    try { if (apiUrl) apiUrl.value = localStorage.getItem('ino2ubiApiUrl') || ''; } catch (e) {}
+    if (linkCopy && apiUrl) linkCopy.addEventListener('click', function () {
+      var base = apiUrl.value.trim().replace(/\/+$/, '');
+      if (!/^https?:\/\//.test(base)) { setStatus('Укажите адрес API, начиная с http:// или https://', true); return; }
+      try { localStorage.setItem('ino2ubiApiUrl', base); } catch (e) {}
+      var text = 'Прочитай инструкцию по адресу ' + base + '/api и сделай по ней готовый блок FLProg (.ubi). Задача: ';
+      var done = function () { linkCopy.textContent = 'Скопировано'; setTimeout(function () { linkCopy.textContent = 'Копировать запрос со ссылкой'; }, 1500); };
+      if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(text).then(done, function () { setStatus(text); });
+      else setStatus(text);
+    });
     document.getElementById('aiPromptClose').addEventListener('click', function () { modalAi.hidden = true; });
     modalAi.querySelector('.modal-backdrop').addEventListener('click', function () { modalAi.hidden = true; });
     if (aiCopy) aiCopy.addEventListener('click', function () {

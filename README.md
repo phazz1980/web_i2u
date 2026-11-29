@@ -42,3 +42,25 @@ node cli/ino2ubi.js скетч.ino -o блок.ubi --name "Название бл
 ```
 
 Папка `ino2ubi-plugin/` самодостаточна: после изменений в `constants.js`, `parser.js`, `generator.js`, `cli/ino2ubi.js` или `AI_INSTRUCTIONS.md` выполните `npm run build:plugin`, чтобы обновить копии.
+
+## HTTP API для ИИ
+
+Чтобы ИИ с доступом в интернет сам получал готовый блок, запустите API:
+
+```bash
+npm install
+npm start          # http://localhost:3000/api, PORT и PUBLIC_URL настраиваются переменными окружения
+```
+
+GitHub Pages раздаёт только статику, поэтому API нужно развернуть на любом Node-хостинге (Render, Railway, Fly.io, свой сервер). Задайте `PUBLIC_URL`, если сервис стоит за прокси, чтобы ссылки на скачивание были верными.
+
+| Адрес | Назначение |
+|---|---|
+| `GET /api` | инструкция для ИИ: что делает сервис и как получить блок |
+| `GET /api/rules` | правила написания скетча |
+| `POST /api/convert` | JSON `{sketch, name, description, enable_input}` -> JSON с `download_url`, `summary`, `ubi_base64` |
+| `GET /api/convert?sketch=...` | то же для ИИ, которые умеют только GET |
+| `GET /api/download/<id>` | скачать .ubi (хранится 10 минут) |
+| `GET /api/openapi.json` | схема OpenAPI для подключения как инструмента |
+
+Ссылку для ИИ отдавайте так: `Прочитай инструкцию по адресу https://ваш-сервер/api и сделай по ней готовый блок FLProg. Задача: ...` Эту фразу можно собрать кнопкой «Промпт для ИИ» на странице.

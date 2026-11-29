@@ -6,7 +6,8 @@
   "scripts": {
     "test": "echo \"Error: no test specified\" && exit 1",
     "build:plugin": "node cli/build-plugin.js",
-    "ino2ubi": "node cli/ino2ubi.js"
+    "ino2ubi": "node cli/ino2ubi.js",
+    "start": "node server/server.js"
   },
   "keywords": [],
   "author": "",

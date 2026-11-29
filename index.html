@@ -162,6 +162,10 @@ int threshold = 100;  // par — параметр</pre>
       <h3>Промпт для ИИ</h3>
       <p>Вставьте этот текст в чат с ИИ перед просьбой написать скетч: он научит писать код, который конвертер разберёт правильно.</p>
       <textarea id="aiPromptText" rows="16" readonly style="width:100%"></textarea>
+      <h4>Ссылка для ИИ с доступом в интернет</h4>
+      <p>Если вы развернули API (<code>npm start</code>, см. README), укажите его адрес. Мы подготовим запрос: ИИ прочитает инструкцию по ссылке, напишет скетч и вернёт ссылку на готовый .ubi.</p>
+      <input type="text" id="aiApiUrl" placeholder="https://ваш-сервер.example" style="width:100%">
+      <button type="button" class="btn btn-secondary" id="aiLinkCopy">Копировать запрос со ссылкой</button>
       <div class="modal-actions">
         <button type="button" class="btn btn-secondary" id="aiPromptCopy">Копировать</button>
         <button type="button" class="btn btn-primary" id="aiPromptClose">Закрыть</button>
